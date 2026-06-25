@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, type KeyboardEvent } from "react"
+import { useNavigate } from "react-router-dom"
 import { useApp, generateId, type Message } from "@/lib/store"
 import { streamChatCompletion, parseCanvasToolCall, SYSTEM_PROMPT, type ChatMessage, type ToolCall } from "@/lib/api"
 import { Button } from "@/components/ui/button"
@@ -6,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { ArrowUp, Square, Wrench } from "lucide-react"
 
 export function ChatInput() {
+  const navigate = useNavigate()
   const {
     apiKey,
     model,
@@ -33,8 +35,9 @@ export function ChatInput() {
     if (!trimmed || isStreaming || !apiKey) return
 
     let convId = currentConversationId
-    if (!convId) {
+    if (!convId || convId === "new") {
       convId = createConversation()
+      navigate(`/chat/${convId}`, { replace: true })
     }
 
     // Add user message

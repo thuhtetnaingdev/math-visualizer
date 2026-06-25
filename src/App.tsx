@@ -1,31 +1,25 @@
-import { AppProvider, useApp } from "@/lib/store"
-import { TooltipProvider } from "@/components/ui/tooltip"
+import { useApp } from "@/lib/store"
+import { useEffect } from "react"
+import { Outlet, useLocation } from "react-router-dom"
 import { Sidebar } from "@/components/chat/Sidebar"
-import { ChatArea } from "@/components/chat/ChatArea"
 import { VisualizerPanel } from "@/components/visualizer/VisualizerPanel"
 
-function AppLayout() {
+export function AppLayout() {
   const { darkMode } = useApp()
+  const { pathname } = useLocation()
+  const isCanvas = pathname === "/canvas"
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", darkMode)
+  }, [darkMode])
 
   return (
-    <div className={darkMode ? "dark" : ""}>
       <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
         <Sidebar />
-        <ChatArea />
-        <VisualizerPanel />
+        <div className="flex-1 min-w-0">
+          <Outlet />
+        </div>
+        {!isCanvas && <VisualizerPanel />}
       </div>
-    </div>
   )
 }
-
-function App() {
-  return (
-    <AppProvider>
-      <TooltipProvider delayDuration={200}>
-        <AppLayout />
-      </TooltipProvider>
-    </AppProvider>
-  )
-}
-
-export default App

@@ -19,6 +19,13 @@ export interface VisualizerData {
   html: string
 }
 
+export interface SavedCanvas {
+  id: string
+  label: string
+  html: string
+  createdAt: number
+}
+
 export interface AppState {
   conversations: Conversation[]
   currentConversationId: string | null
@@ -27,6 +34,7 @@ export interface AppState {
   isStreaming: boolean
   darkMode: boolean
   visualizerData: VisualizerData | null
+  savedCanvases: SavedCanvas[]
   rightPanelOpen: boolean
 }
 
@@ -41,6 +49,9 @@ interface AppContextValue extends AppState {
   setIsStreaming: (v: boolean) => void
   toggleDarkMode: () => void
   setVisualizerData: (data: VisualizerData | null) => void
+  saveCanvas: (label: string) => void
+  loadSavedCanvas: (id: string) => void
+  deleteSavedCanvas: (id: string) => void
   toggleRightPanel: () => void
 }
 
@@ -52,6 +63,7 @@ const initialState: AppState = {
   isStreaming: false,
   darkMode: localStorage.getItem("dark_mode") === "true",
   visualizerData: null,
+  savedCanvases: [],
   rightPanelOpen: true,
 }
 
@@ -64,15 +76,23 @@ export function generateId(): string {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(() => {
     // Load conversations synchronously on init
+    let convs: Conversation[] = []
+    let saved: SavedCanvas[] = []
     try {
       const raw = localStorage.getItem("math_visualizer_conversations")
       if (raw) {
-        const convs = JSON.parse(raw)
-        if (Array.isArray(convs) && convs.length > 0) {
-          return { ...initialState, conversations: convs }
-        }
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed) && parsed.length > 0) convs = parsed
+      }
+      const rawSaved = localStorage.getItem("math_visualizer_saved")
+      if (rawSaved) {
+        const parsed = JSON.parse(rawSaved)
+        if (Array.isArray(parsed) && parsed.length > 0) saved = parsed
       }
     } catch { /* ignore */ }
+    if (convs.length > 0 || saved.length > 0) {
+      return { ...initialState, conversations: convs, savedCanvases: saved }
+    }
     return initialState
   })
 
@@ -84,6 +104,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     clearTimeout(persistTimer.current)
     persistTimer.current = window.setTimeout(() => persist(convs), 500)
   }, [persist])
+
+  const persistSaved = useCallback((canvases: SavedCanvas[]) => {
+    try { localStorage.setItem("math_visualizer_saved", JSON.stringify(canvases)) } catch {}
+  }, [])
 
   const setApiKey = useCallback((key: string) => {
     localStorage.setItem("deepseek_api_key", key)
@@ -166,6 +190,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, visualizerData: data }))
   }, [])
 
+  const saveCanvas = useCallback((label: string) => {
+    setState((s) => {
+      if (!s.visualizerData?.html) return s
+      const canvas: SavedCanvas = { id: generateId(), label, html: s.visualizerData.html, createdAt: Date.now() }
+      const saved = [canvas, ...s.savedCanvases]
+      persistSaved(saved)
+      return { ...s, savedCanvases: saved }
+    })
+  }, [persistSaved])
+
+  const loadSavedCanvas = useCallback((id: string) => {
+    setState((s) => {
+      const canvas = s.savedCanvases.find((c) => c.id === id)
+      if (!canvas) return s
+      return { ...s, visualizerData: { html: canvas.html } }
+    })
+  }, [])
+
+  const deleteSavedCanvas = useCallback((id: string) => {
+    setState((s) => {
+      const saved = s.savedCanvases.filter((c) => c.id !== id)
+      persistSaved(saved)
+      return { ...s, savedCanvases: saved }
+    })
+  }, [persistSaved])
+
   const toggleRightPanel = useCallback(() => {
     setState((s) => ({ ...s, rightPanelOpen: !s.rightPanelOpen }))
   }, [])
@@ -184,6 +234,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setIsStreaming,
         toggleDarkMode,
         setVisualizerData,
+        saveCanvas,
+        loadSavedCanvas,
+        deleteSavedCanvas,
         toggleRightPanel,
       }}
     >

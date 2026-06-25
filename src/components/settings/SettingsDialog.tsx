@@ -25,7 +25,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
 
   const handleSave = () => {
     setApiKey(keyInput.trim())
-    setModel(modelInput.trim() || "deepseek-chat")
+    setModel(modelInput.trim() || "deepseek-v4-pro")
     onOpenChange(false)
   }
 
