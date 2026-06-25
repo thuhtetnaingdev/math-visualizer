@@ -60,7 +60,6 @@ export function ChatInput() {
     abortRef.current = abortController
 
     let fullContent = ""
-    const toolCallsReceived: ToolCall[] = []
 
     await streamChatCompletion(
       apiMessages,
@@ -72,7 +71,6 @@ export function ChatInput() {
           updateLastAssistantMessage(fullContent)
         },
         onToolCall: (toolCall: ToolCall) => {
-          toolCallsReceived.push(toolCall)
           if (toolCall.function.name === "canvas") {
             const design = parseCanvasToolCall(toolCall)
             if (design) {

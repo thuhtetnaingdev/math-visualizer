@@ -26,7 +26,7 @@ export function renderMessage(text: string): string {
     })
 
   // Step 3: escape any remaining HTML
-  html = escHTML(html)
+  html = esc(html)
 
   // Step 4: basic markdown (order matters)
   html = html
@@ -50,9 +50,5 @@ export function renderMessage(text: string): string {
 }
 
 function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-}
-
-function escHTML(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 }

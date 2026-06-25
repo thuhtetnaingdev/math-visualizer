@@ -77,14 +77,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   })
 
   const persistTimer = useRef(0)
-  const persist = (convs: Conversation[]) => {
+  const persist = useCallback((convs: Conversation[]) => {
     try { localStorage.setItem("math_visualizer_conversations", JSON.stringify(convs)) } catch {}
-  }
-  // Debounced persist for streaming updates
-  const persistDebounced = (convs: Conversation[]) => {
+  }, [])
+  const persistDebounced = useCallback((convs: Conversation[]) => {
     clearTimeout(persistTimer.current)
     persistTimer.current = window.setTimeout(() => persist(convs), 500)
-  }
+  }, [persist])
 
   const setApiKey = useCallback((key: string) => {
     localStorage.setItem("deepseek_api_key", key)
@@ -104,7 +103,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return { ...s, conversations: convs, currentConversationId: id }
     })
     return id
-  }, [])
+  }, [persist])
 
   const selectConversation = useCallback((id: string) => {
     setState((s) => ({ ...s, currentConversationId: id }))
@@ -119,7 +118,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : s.currentConversationId
       return { ...s, conversations: filtered, currentConversationId: newCurrentId }
     })
-  }, [])
+  }, [persist])
 
   const addMessage = useCallback((message: Message) => {
     setState((s) => {
@@ -134,7 +133,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       persist(convs)
       return { ...s, conversations: convs }
     })
-  }, [])
+  }, [persist])
 
   const updateLastAssistantMessage = useCallback((content: string) => {
     setState((s) => {
@@ -149,7 +148,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       persistDebounced(convs)
       return { ...s, conversations: convs }
     })
-  }, [])
+  }, [persistDebounced])
 
   const setIsStreaming = useCallback((v: boolean) => {
     setState((s) => ({ ...s, isStreaming: v }))

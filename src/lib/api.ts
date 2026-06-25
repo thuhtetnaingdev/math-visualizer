@@ -82,7 +82,7 @@ export async function streamChatCompletion(
         tool_choice: "auto",
         ...(model.includes("reasoner") || model.includes("v4") ? {
           thinking: { type: "enabled" as const },
-          reasoning_effort: "high",
+          reasoning_effort: "max",
         } : {}),
       }),
       signal,
